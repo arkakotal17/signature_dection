@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Signature Verification System</title>
+<style>
+:root{--bg:#0b1020;--panel:#121c32;--line:#263653;--text:#eef4ff;--muted:#91a2bd;--blue:#6488ff;--cyan:#42d7e9;--green:#38d6a3;--red:#ff6b82}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Arial,sans-serif}
+button{cursor:pointer;font:inherit}
+.app{display:grid;grid-template-columns:245px 1fr;min-height:100vh}
+.sidebar{background:#0c1426;border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:12px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.logo{width:43px;height:43px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,var(--blue),var(--cyan));font-size:22px;font-weight:bold}
+.brand strong{font-size:13px}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:1px}
+.nav-title{font-size:10px;color:#637795;margin:27px 10px 10px;letter-spacing:1.5px}
+.nav{display:grid;gap:7px}
+.nav button{padding:13px;border:1px solid transparent;border-radius:10px;background:transparent;color:#a8b8d1;text-align:left}
+.nav button.active,.nav button:hover{background:#1a2a48;border-color:#30466b;color:white}
+.sidebar-footer{margin-top:auto;padding:13px;border:1px solid var(--line);border-radius:12px;color:var(--green);font-size:11px}
+.main{padding:28px clamp(18px,4vw,48px);min-width:0}
+.topbar{display:flex;justify-content:space-between;margin-bottom:35px;color:var(--muted);font-size:12px}
+.online{color:var(--green);background:#12372f;padding:8px 12px;border-radius:25px}
+.page{display:none}.page.active{display:block}
+.eyebrow{color:#8ca6ff;font-size:10px;font-weight:bold;letter-spacing:1.8px}
+h1{font-size:clamp(27px,3vw,36px);margin:9px 0}
+.subtitle{color:var(--muted);font-size:13px;line-height:1.7}
+.welcome,.stat,.panel{background:linear-gradient(145deg,#15223b,#101a2e);border:1px solid var(--line);border-radius:16px}
+.welcome{margin-top:25px;padding:27px;background:linear-gradient(110deg,#1a2e54,#14253c 70%,#12323e)}
+.welcome h2{margin:8px 0}.welcome p{color:#b2c2dc;font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:22px 0}
+.stat{padding:20px}.stat span{color:var(--muted);font-size:10px}.stat strong{display:block;font-size:24px;margin-top:7px}
+.quick-actions,.info-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:15px;margin-top:15px}
+.quick-actions button{padding:20px;text-align:left;color:var(--text);background:#131f36;border:1px solid var(--line);border-radius:14px}
+.quick-actions button:hover{border-color:var(--blue)}
+.quick-actions strong{display:block;margin-bottom:6px}.quick-actions small{color:var(--muted)}
+.panel{padding:22px;margin-top:22px}
+.panel-header{display:flex;justify-content:space-between;gap:12px;margin-bottom:20px}
+.panel-header h2{font-size:18px;margin:0}.panel-header p{color:var(--muted);font-size:12px;margin:6px 0}
+.step{color:#91a8ff;font-size:10px;font-weight:bold}
+.drop-zone{min-height:190px;padding:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#0d172a;border:1px dashed #425777;border-radius:14px}
+.drop-zone.drag{border-color:var(--cyan);background:#102b3b}
+.upload-icon{font-size:30px;color:#8ca6ff}
+.drop-zone h3{font-size:14px;margin:8px 0 4px}
+.drop-zone p{color:var(--muted);font-size:11px}
+.file-input{display:none}
+.choose-button,.secondary-button{padding:10px 16px;color:white;background:#1b2c4a;border:1px solid #3b5277;border-radius:9px;font-size:11px;font-weight:bold}
+.preview{display:none;margin-top:13px;padding:11px;border:1px solid var(--line);border-radius:12px;background:#0b1425}
+.preview.show{display:block}
+.preview img{width:100%;height:130px;object-fit:contain;background:white;border-radius:8px}
+.filename{color:var(--muted);font-size:10px;margin-top:7px;overflow-wrap:anywhere}
+.primary-button{width:100%;margin-top:15px;padding:14px;color:white;background:linear-gradient(100deg,#587cff,#24bddc);border:0;border-radius:10px;font-size:11px;font-weight:900}
+.primary-button:disabled{opacity:.4;cursor:not-allowed}
+.status,.message{margin-top:12px;padding:11px 13px;border-radius:10px;font-size:11px}
+.status{color:var(--muted);background:#0c1729;border:1px solid var(--line)}
+.status.ready{color:var(--green);border-color:#286a56;background:#102b29}
+.message{display:none}.message.show{display:block}
+.message.success{color:var(--green);background:#10332d}
+.message.error{color:#ff9aaa;background:#351a27}
+.result{display:none;margin-top:20px;padding:25px;text-align:center;background:#0d182b;border:1px solid var(--line);border-radius:15px}
+.result.show{display:block}
+.result-icon{width:55px;height:55px;margin:auto;display:grid;place-items:center;border-radius:50%;font-size:25px}
+.result.genuine .result-icon{color:var(--green);background:#14372f}
+.result.fake .result-icon{color:var(--red);background:#3b1d2a}
+.result h2{margin:12px 0 5px;font-size:25px}
+.result.genuine h2{color:var(--green)}.result.fake h2{color:var(--red)}
+.result p{color:var(--muted);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:13px 10px;border-bottom:1px solid var(--line)}
+th{color:#8fa3c2;font-size:10px}td{color:#d9e4f6}
+.table-wrap{overflow-x:auto}
+.pill{padding:5px 9px;border-radius:20px;font-size:10px;font-weight:bold}
+.pill.genuine{color:var(--green);background:#143b32}
+.pill.fake{color:var(--red);background:#3c1e2a}
+.empty{color:var(--muted);text-align:center;padding:22px}
+.info{padding:17px;border:1px solid var(--line);border-radius:12px;background:#0e192c}
+.info strong{display:block;margin-bottom:6px}.info span{display:block;color:var(--muted);font-size:12px}
+footer{margin-top:35px;padding-top:18px;border-top:1px solid var(--line);color:#70829e;font-size:10px;text-align:center}
+@media(max-width:900px){.app{grid-template-columns:1fr}.sidebar{padding:13px;border-right:0;border-bottom:1px solid var(--line)}.nav{display:flex;overflow-x:auto;margin-top:12px}.nav-title,.sidebar-footer{display:none}.nav button{white-space:nowrap}}
+@media(max-width:600px){.stats,.quick-actions,.info-grid{grid-template-columns:1fr}.main{padding:20px 14px}.panel{padding:16px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+<div class="brand">
+<div class="logo">S</div>
+<div><strong>SIGNATURE VERIFY</strong><small>using MACHINE LEARNING</small></div>
+</div>
+<div class="nav-title">WORKSPACE</div>
+<nav class="nav">
+<button class="active" data-page="dashboard">▦ Dashboard</button>
+<button data-page="register">✍ Register Signature</button>
+<button data-page="verify">⌕ Verify Signature</button>
+<button data-page="history">◷ Verification History</button>
+<button data-page="about">ⓘ About System</button>
+</nav>
+<div class="sidebar-footer">● APPLICATION INTERFACE</div>
+</aside>
+
+<main class="main">
+<header class="topbar">
+<div>Workspace / <b id="breadcrumb">Dashboard</b></div>
+<div class="online">● SYSTEM INTERFACE</div>
+</header>
+
+<section class="page active" id="dashboard">
+<div class="eyebrow">SIGNATURE AUTHENTICATION PLATFORM</div>
+<h1>Application Dashboard</h1>
+<p class="subtitle">Register an original signature, verify a test signature, and review previous results.</p>
+<div class="welcome">
+<div class="eyebrow">MACHINE LEARNING BASED SYSTEM</div>
+<h2>Welcome to Signature Verification</h2>
+<p>A smart interface for signature authentication.</p>
+</div>
+<div class="stats">
+<div class="stat"><span>REFERENCE STATUS</span><strong id="dashReference">Not Registered</strong></div>
+<div class="stat"><span>TOTAL VERIFICATIONS</span><strong id="dashTotal">0</strong></div>
+<div class="stat"><span>LAST RESULT</span><strong id="dashLast">—</strong></div>
+</div>
+<h2>Quick Actions</h2>
+<div class="quick-actions">
+<button data-go="register"><strong>✍ Register Signature</strong><small>Upload your original signature.</small></button>
+<button data-go="verify"><strong>⌕ Verify Signature</strong><small>Check a test signature.</small></button>
+</div>
+</section>
+
+<section class="page" id="register">
+<div class="eyebrow">STEP 01 · REGISTRATION</div>
+<h1>Register Original Signature</h1>
+<p class="subtitle">Upload the original signature that will be used as the reference.</p>
+<div class="panel">
+<div class="panel-header">
+<div><h2>Original Signature</h2><p>Select a clear signature image.</p></div>
+<span class="step">REFERENCE IMAGE</span>
+</div>
+<div class="drop-zone" id="referenceDrop">
+<div class="upload-icon">⇧</div>
+<h3>Drop original signature here</h3>
+<p>PNG, JPG or JPEG</p>
+<input class="file-input" type="file" id="referenceInput" accept="image/png,image/jpeg">
+<button class="choose-button" type="button" data-pick="referenceInput">Choose Image</button>
+</div>
+<div class="preview" id="referencePreview">
+<img id="referencePreviewImage" alt="Original signature">
+<div class="filename" id="referenceFileName"></div>
+</div>
+<button class="primary-button" id="registerButton" disabled>REGISTER ORIGINAL SIGNATURE</button>
+<div class="status" id="referenceStatus">● No original signature registered</div>
+<div class="message" id="referenceMessage"></div>
+</div>
+</section>
+
+<section class="page" id="verify">
+<div class="eyebrow">STEP 02 · AUTHENTICATION</div>
+<h1>Verify Signature</h1>
+<p class="subtitle">Upload the signature you want to verify against the registered reference.</p>
+<div class="panel">
+<div class="panel-header">
+<div><h2>Test Signature</h2><p>Select the signature image for verification.</p></div>
+<span class="step">TEST IMAGE</span>
+</div>
+<div class="drop-zone" id="testDrop">
+<div class="upload-icon">⇧</div>
+<h3>Drop test signature here</h3>
+<p>PNG, JPG or JPEG</p>
+<input class="file-input" type="file" id="testInput" accept="image/png,image/jpeg">
+<button class="choose-button" type="button" data-pick="testInput">Choose Image</button>
+</div>
+<div class="preview" id="testPreview">
+<img id="testPreviewImage" alt="Test signature">
+<div class="filename" id="testFileName"></div>
+</div>
+<button class="primary-button" id="verifyButton" disabled>VERIFY SIGNATURE</button>
+<div class="message" id="testMessage"></div>
+<div class="result" id="resultPanel">
+<div class="result-icon" id="resultIcon">✓</div>
+<h2 id="resultStatus">GENUINE</h2>
+<p id="resultMessage"></p>
+</div>
+</div>
+</section>
+
+<section class="page" id="history">
+<div class="eyebrow">ACTIVITY LOG</div>
+<h1>Verification History</h1>
+<p class="subtitle">View previous verification results from this browser.</p>
+<div class="panel">
+<div class="panel-header">
+<div><h2>Recent Verifications</h2><p>History is stored locally in this browser.</p></div>
+<button class="secondary-button" id="clearHistory">Clear History</button>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Date & Time</th><th>Test Image</th><th>Result</th></tr></thead>
+<tbody id="historyBody"><tr><td colspan="3" class="empty">No verification records yet.</td></tr></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="page" id="about">
+<div class="eyebrow">PROJECT INFORMATION</div>
+<h1>About the System</h1>
+<p class="subtitle">Signature Verification System using Machine Learning.</p>
+<div class="panel">
+<h2>Project Overview</h2>
+<p class="subtitle">This system compares a test signature with an original reference signature. The backend machine learning model processes the uploaded image and returns a verification result.</p>
+<div class="info-grid">
+<div class="info"><strong>01 · Registration</strong><span>Upload and register the original signature.</span></div>
+<div class="info"><strong>02 · Verification</strong><span>Upload the test signature for comparison.</span></div>
+<div class="info"><strong>03 · Result</strong><span>Display the result as Genuine or Fake.</span></div>
+<div class="info"><strong>04 · History</strong><span>View previous verification records.</span></div>
+</div>
+<h2 style="margin-top:25px">API Integration</h2>
+<div class="info-grid">
+<div class="info"><strong>Reference API</strong><span>POST /api/reference</span><span>GET /api/reference</span></div>
+<div class="info"><strong>Verification API</strong><span>POST /api/verify</span></div>
+</div>
+</div>
+</section>
+
+<footer>SIGNATURE VERIFICATION SYSTEM · MACHINE LEARNING</footer>
+</main>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let referenceFile=null,testFile=null;
+const HISTORY_KEY="signatureVerifyHistoryV1";
+
+function readHistory(){
+try{return JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]")}
+catch{return []}
+}
+
+function saveHistory(items){
+localStorage.setItem(HISTORY_KEY,JSON.stringify(items.slice(0,50)));
+renderHistory();
+}
+
+function escapeHTML(value){
+return String(value).replace(/[&<>"']/g,char=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+})[char]);
+}
+
+function renderHistory(){
+const items=readHistory();
+$("dashTotal").textContent=items.length;
+$("dashLast").textContent=items.length?items[0].verdict:"—";
+const body=$("historyBody");
+if(!items.length){
+body.innerHTML='<tr><td colspan="3" class="empty">No verification records yet.</td></tr>';
+return;
+}
+body.innerHTML=items.map(item=>`
+<tr>
+<td>${escapeHTML(item.date)}</td>
+<td>${escapeHTML(item.file)}</td>
+<td><span class="pill ${item.verdict==="GENUINE"?"genuine":"fake"}">${escapeHTML(item.verdict)}</span></td>
+</tr>`).join("");
+}
+
+function navigate(page){
+document.querySelectorAll(".page").forEach(section=>{
+section.classList.toggle("active",section.id===page);
+});
+document.querySelectorAll(".nav button").forEach(button=>{
+button.classList.toggle("active",button.dataset.page===page);
+});
+const names={
+dashboard:"Dashboard",
+register:"Register Signature",
+verify:"Verify Signature",
+history:"Verification History",
+about:"About System"
+};
+$("breadcrumb").textContent=names[page]||"Dashboard";
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+document.querySelectorAll("[data-page]").forEach(button=>{
+button.addEventListener("click",()=>navigate(button.dataset.page));
+});
+
+document.querySelectorAll("[data-go]").forEach(button=>{
+button.addEventListener("click",()=>navigate(button.dataset.go));
+});
+
+document.querySelectorAll("[data-pick]").forEach(button=>{
+button.addEventListener("click",()=>$(button.dataset.pick).click());
+});
+
+function showMessage(element,text,type){
+element.textContent=text;
+element.className="message show "+type;
+}
+
+function hideMessage(element){
+element.textContent="";
+element.className="message";
+}
+
+function setPreview(file,prefix){
+$(prefix+"PreviewImage").src=URL.createObjectURL(file);
+$(prefix+"FileName").textContent=file.name;
+$(prefix+"Preview").classList.add("show");
+}
+
+function bindUpload(inputId,prefix,dropId){
+const input=$(inputId);
+const drop=$(dropId);
+
+input.addEventListener("change",()=>{
+const file=input.files[0];
+if(!file)return;
+
+if(!["image/png","image/jpeg"].includes(file.type)){
+alert("Please select a PNG or JPG image.");
+input.value="";
+return;
+}
+
+if(prefix==="reference"){
+referenceFile=file;
+$("registerButton").disabled=false;
+hideMessage($("referenceMessage"));
+}else{
+testFile=file;
+$("verifyButton").disabled=false;
+hideMessage($("testMessage"));
+$("resultPanel").classList.remove("show");
+}
+
+setPreview(file,prefix);
+});
+
+["dragenter","dragover"].forEach(eventName=>{
+drop.addEventListener(eventName,event=>{
+event.preventDefault();
+drop.classList.add("drag");
+});
+});
+
+["dragleave","drop"].forEach(eventName=>{
+drop.addEventListener(eventName,event=>{
+event.preventDefault();
+drop.classList.remove("drag");
+});
+});
+
+drop.addEventListener("drop",event=>{
+const file=event.dataTransfer.files[0];
+if(!file)return;
+const transfer=new DataTransfer();
+transfer.items.add(file);
+input.files=transfer.files;
+input.dispatchEvent(new Event("change"));
+});
+}
+
+bindUpload("referenceInput","reference","referenceDrop");
+bindUpload("testInput","test","testDrop");
+
+// REGISTER ORIGINAL SIGNATURE
+$("registerButton").addEventListener("click",async()=>{
+if(!referenceFile)return;
+
+const button=$("registerButton");
+button.disabled=true;
+button.textContent="REGISTERING...";
+hideMessage($("referenceMessage"));
+
+const formData=new FormData();
+formData.append("reference",referenceFile);
+
+try{
+const response=await fetch("/api/reference",{method:"POST",body:formData});
+const contentType=response.headers.get("content-type")||"";
+
+if(!contentType.includes("application/json")){
+throw new Error("Unexpected server response. Check Flask.");
+}
+
+const data=await response.json();
+
+if(!response.ok||!data.success){
+throw new Error(data.error||"Could not register signature.");
+}
+
+$("referenceStatus").textContent="● Original signature registered";
+$("referenceStatus").classList.add("ready");
+$("dashReference").textContent="Registered";
+
+showMessage(
+$("referenceMessage"),
+data.message||"Original signature registered successfully.",
+"success"
+);
+
+}catch(error){
+showMessage($("referenceMessage"),error.message,"error");
+}finally{
+button.disabled=!referenceFile;
+button.textContent="REGISTER ORIGINAL SIGNATURE";
+}
+});
+
+// VERIFY SIGNATURE
+$("verifyButton").addEventListener("click",async()=>{
+if(!testFile)return;
+
+const button=$("verifyButton");
+button.disabled=true;
+button.textContent="VERIFYING...";
+hideMessage($("testMessage"));
+$("resultPanel").classList.remove("show");
+
+const formData=new FormData();
+formData.append("signature",testFile);
+
+try{
+const response=await fetch("/api/verify",{method:"POST",body:formData});
+const contentType=response.headers.get("content-type")||"";
+
+if(!contentType.includes("application/json")){
+throw new Error("Unexpected server response. Check Flask.");
+}
+
+const data=await response.json();
+
+if(!response.ok||!data.success){
+throw new Error(data.error||"Verification failed.");
+}
+
+const verdict=String(data.verdict||"").toUpperCase()==="GENUINE"?"GENUINE":"FAKE";
+
+$("resultIcon").textContent=verdict==="GENUINE"?"✓":"✕";
+$("resultStatus").textContent=verdict;
+$("resultMessage").textContent=data.message||"Verification completed.";
+$("resultPanel").className="result show "+verdict.toLowerCase();
+
+const history=readHistory();
+history.unshift({
+date:new Date().toLocaleString(),
+file:testFile.name,
+verdict:verdict
+});
+saveHistory(history);
+
+}catch(error){
+showMessage($("testMessage"),error.message,"error");
+}finally{
+button.disabled=!testFile;
+button.textContent="VERIFY SIGNATURE";
+}
+});
+
+// CLEAR HISTORY
+$("clearHistory").addEventListener("click",()=>{
+if(confirm("Are you sure you want to clear verification history?")){
+saveHistory([]);
+}
+});
+
+// CHECK REFERENCE STATUS
+async function checkReferenceStatus(){
+try{
+const response=await fetch("/api/reference");
+const contentType=response.headers.get("content-type")||"";
+if(!contentType.includes("application/json"))return;
+
+const data=await response.json();
+
+if(data.success&&data.reference_available){
+$("referenceStatus").textContent="● Original signature registered";
+$("referenceStatus").classList.add("ready");
+$("dashReference").textContent="Registered";
+}
+}catch(error){}
+}
+
+renderHistory();
+checkReferenceStatus();
+</script>
+</body>
+</html>
